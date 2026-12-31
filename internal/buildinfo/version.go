@@ -2,4 +2,4 @@
 package buildinfo
 
 // Version is the release version of fudge and fudgectl.
-const Version = "0.1.2"
+const Version = "0.1.3"
