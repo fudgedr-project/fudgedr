@@ -69,9 +69,9 @@ class BuildReleaseAssetsTest(unittest.TestCase):
         amd64 = "a" * 64
         arm64 = "b" * 64
         expected = (
-            "-X github.com/fudgedr/fudgedr/internal/provision.pinnedFudgeSHA256AMD64="
+            "-X github.com/fudgedr-project/fudgedr/internal/provision.pinnedFudgeSHA256AMD64="
             + amd64
-            + " -X github.com/fudgedr/fudgedr/internal/provision.pinnedFudgeSHA256ARM64="
+            + " -X github.com/fudgedr-project/fudgedr/internal/provision.pinnedFudgeSHA256ARM64="
             + arm64
             + "\n"
         )

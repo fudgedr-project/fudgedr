@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func scaffoldDataFromOutput(t *testing.T, stdout string) (map[string]any, []string) {

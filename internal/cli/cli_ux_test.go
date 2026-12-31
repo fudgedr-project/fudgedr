@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/flow/backup"
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/flow/backup"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 // Spec: CLI-019

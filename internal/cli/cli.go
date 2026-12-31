@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
 )
 
 // Main runs fudgectl and returns the process exit code.

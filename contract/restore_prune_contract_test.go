@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: DRV-016, DRV-017, DRV-018, DRV-019, RST-008, RST-009, RST-010, SAF-017, TST-002, TST-008, TST-015

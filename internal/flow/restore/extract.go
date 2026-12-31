@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/drivers"
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/resticx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/drivers"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // ExtractOptions controls a read-only single-component extraction.

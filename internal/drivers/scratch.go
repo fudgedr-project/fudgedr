@@ -10,8 +10,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 	"golang.org/x/sys/unix"
 )
 

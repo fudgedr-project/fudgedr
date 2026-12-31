@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	. "github.com/fudgedr/fudgedr/internal/flow/flowtest"
-	"github.com/fudgedr/fudgedr/internal/flow/restore"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	. "github.com/fudgedr-project/fudgedr/internal/flow/flowtest"
+	"github.com/fudgedr-project/fudgedr/internal/flow/restore"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: RST-009, SAF-017

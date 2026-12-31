@@ -108,12 +108,12 @@ jobs:
       - name: Secret scan
         run: python3 scripts/check_secrets.py .
       - name: Require spec repository on primary repo
-        if: github.repository == 'fudgedr/fudgedr'
+        if: github.repository == 'fudgedr-project/fudgedr'
         env:
           FUDGE_SPEC_REPOSITORY: ${{ vars.FUDGE_SPEC_REPOSITORY }}
         run: |
           if [ -z "$FUDGE_SPEC_REPOSITORY" ]; then
-            echo "FUDGE_SPEC_REPOSITORY must be set on the primary fudgedr/fudgedr repository so the spec traceability checks run" >&2
+            echo "FUDGE_SPEC_REPOSITORY must be set on the primary fudgedr-project/fudgedr repository so the spec traceability checks run" >&2
             exit 1
           fi
       - name: Verify spec checkout ref is pinned

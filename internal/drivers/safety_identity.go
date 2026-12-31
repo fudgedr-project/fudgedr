@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 )
 
 // TargetIdentity resolves the local target identity used to validate safety

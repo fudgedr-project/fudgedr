@@ -19,15 +19,15 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/fudgedr/fudgedr/internal/buildinfo"
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/drivers"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/sshx"
-	"github.com/fudgedr/fudgedr/internal/testmode"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/drivers"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 )
 
 // CleanupWaitContext returns the signal-bound parent context recorded on the

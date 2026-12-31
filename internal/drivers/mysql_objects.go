@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
 )
 
 func mysqlObjectRank(kind string) int {

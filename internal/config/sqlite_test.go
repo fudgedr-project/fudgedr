@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 // Spec: DRV-022, CFG-008

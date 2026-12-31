@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 func TestMain(m *testing.M) {

@@ -38,7 +38,7 @@ RESTIC_BINARY_SHA256 = {
 }
 ARCHES = ("amd64", "arm64")
 
-LDFLAGS_PACKAGE = "github.com/fudgedr/fudgedr/internal/provision"
+LDFLAGS_PACKAGE = "github.com/fudgedr-project/fudgedr/internal/provision"
 
 
 class BuildError(Exception):

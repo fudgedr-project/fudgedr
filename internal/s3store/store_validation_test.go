@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func generateTestKeyPair(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey) {

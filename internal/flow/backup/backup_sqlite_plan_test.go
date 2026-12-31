@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/flow/backup"
-	. "github.com/fudgedr/fudgedr/internal/flow/flowtest"
-	"github.com/fudgedr/fudgedr/internal/resticx"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/flow/backup"
+	. "github.com/fudgedr-project/fudgedr/internal/flow/flowtest"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 )
 
 // Spec: DRV-022

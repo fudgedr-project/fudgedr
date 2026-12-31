@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/config"
 )
 
 func roleKeysConfig(peers []string, drill config.DrillConfig, liveTarget bool) *config.Config {

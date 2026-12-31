@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: DRV-020, DRV-022

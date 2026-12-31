@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/flow/operator"
+	"github.com/fudgedr-project/fudgedr/internal/flow/operator"
 )
 
 func replaceScaffoldEnvValues(t *testing.T, path string, replacements map[string]string) {

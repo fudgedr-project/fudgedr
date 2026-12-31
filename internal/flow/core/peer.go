@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // PeerLease carries the coordinator lease snapshot to a peer request.

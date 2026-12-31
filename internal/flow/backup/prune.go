@@ -8,10 +8,10 @@ import (
 	"sort"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/metrics"
-	"github.com/fudgedr/fudgedr/internal/resticx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/metrics"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // PruneOptions controls a prune invocation.

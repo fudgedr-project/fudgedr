@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 func TestReviewCleanupMinimalRuntimeWithoutResticOrSigningKey(t *testing.T) {

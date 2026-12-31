@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
 	"golang.org/x/sys/unix"
 )
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/config"
 )
 
 func TestValidateComposeWithVariablesResolvesEnvFileValues(t *testing.T) {

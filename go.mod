@@ -1,4 +1,4 @@
-module github.com/fudgedr/fudgedr
+module github.com/fudgedr-project/fudgedr
 
 go 1.26.0
 

@@ -10,7 +10,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 func LoadEnvironment(configPath, envName string) (*Config, string, error) {

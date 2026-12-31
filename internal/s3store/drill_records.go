@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 // DrillAttempt records one drill attempt.

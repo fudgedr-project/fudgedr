@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 func TestValidateComponentManifestRequiresHostAndPostgresGlobalsPolicy(t *testing.T) {

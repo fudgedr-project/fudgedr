@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
 )
 
 // writeFakeExecDocker creates a docker shim that runs `docker exec -i <cid> ...`

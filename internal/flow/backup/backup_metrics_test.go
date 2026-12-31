@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/metrics"
-	"github.com/fudgedr/fudgedr/internal/resticx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/metrics"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: OPS-027

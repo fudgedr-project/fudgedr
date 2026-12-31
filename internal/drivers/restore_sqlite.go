@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 func checkSQLiteComponent(ctx context.Context, runtime Runtime, componentName string, driver config.DriverConfig, outcome *PreflightOutcome, result *s3store.CheckResult) error {

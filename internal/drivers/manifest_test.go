@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 )
 
 func TestTreeManifestMatchesAndDetectsChange(t *testing.T) {

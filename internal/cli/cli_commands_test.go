@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/flow/backup"
-	"github.com/fudgedr/fudgedr/internal/flow/drill"
-	"github.com/fudgedr/fudgedr/internal/flow/operator"
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/flow/backup"
+	"github.com/fudgedr-project/fudgedr/internal/flow/drill"
+	"github.com/fudgedr-project/fudgedr/internal/flow/operator"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func writeSliceIConfig(t *testing.T, dir string) string {

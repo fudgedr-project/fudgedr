@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/flow/restore"
-	"github.com/fudgedr/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/flow/restore"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
 )
 
 // Spec: OPS-027

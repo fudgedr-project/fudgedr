@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: BKP-018, BKP-019, STO-009

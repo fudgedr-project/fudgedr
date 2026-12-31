@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/buildinfo"
-	"github.com/fudgedr/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
 )
 
 const testAllowedDir = "/etc/fudge/x"

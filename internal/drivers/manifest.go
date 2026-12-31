@@ -17,8 +17,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // TreeManifest hashes every entry under root, including the root directory

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func writeScript(t *testing.T, dir, name, body string) string {

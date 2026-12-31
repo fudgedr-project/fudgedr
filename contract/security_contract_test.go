@@ -23,12 +23,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
-	"github.com/fudgedr/fudgedr/internal/resticx"
-	"github.com/fudgedr/fudgedr/internal/s3gw"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/s3gw"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
 )
 
 type reviewSecurityUpstream struct {

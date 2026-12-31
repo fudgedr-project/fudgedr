@@ -1,8 +1,8 @@
 package drill
 
 import (
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/flow/restore"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/flow/restore"
 )
 
 type (

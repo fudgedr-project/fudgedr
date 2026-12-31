@@ -10,7 +10,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 // ValidateEndpointURL enforces HTTPS for S3 endpoints. Plain HTTP is accepted

@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/buildinfo"
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/drivers"
-	"github.com/fudgedr/fudgedr/internal/flow/restore"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/drivers"
+	"github.com/fudgedr-project/fudgedr/internal/flow/restore"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: COORD-003, COORD-004, COORD-005, COORD-006, COORD-012, SAF-003, SAF-013

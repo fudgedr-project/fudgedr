@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/resticx"
+	"github.com/fudgedr-project/fudgedr/internal/resticx"
 )
 
 var sha256HexPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fudgedr/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/config"
 )
 
 type globalOptions struct {

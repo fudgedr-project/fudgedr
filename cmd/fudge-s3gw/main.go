@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3gw"
+	"github.com/fudgedr-project/fudgedr/internal/s3gw"
 )
 
 type fileConfig struct {

@@ -1,6 +1,6 @@
 package config
 
-import "github.com/fudgedr/fudgedr/internal/endpoint"
+import "github.com/fudgedr-project/fudgedr/internal/endpoint"
 
 // ValidateEndpointURL enforces HTTPS for S3 endpoints. Plain HTTP is accepted
 // only for loopback hosts or with the explicit test opt-in

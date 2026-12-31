@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 // SyncStateKey is the production state object holding operator sync state.

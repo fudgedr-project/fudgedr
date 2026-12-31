@@ -16,8 +16,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 // KnownEnvKeys are the operator env-file keys fudgedr resolves.

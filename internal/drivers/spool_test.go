@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 func TestSpoolRootDirFailsClosedWithoutRootOwnedDefault(t *testing.T) {

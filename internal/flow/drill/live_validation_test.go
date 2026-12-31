@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/flow/drill"
-	. "github.com/fudgedr/fudgedr/internal/flow/flowtest"
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sshx"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/flow/drill"
+	. "github.com/fudgedr-project/fudgedr/internal/flow/flowtest"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 )
 
 func validLiveHostFixture() (*Runtime, LiveDrillHostOptions) {

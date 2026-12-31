@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 // Spec: STO-007, TST-001

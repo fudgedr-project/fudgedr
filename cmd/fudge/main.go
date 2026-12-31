@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/fudgedr/fudgedr/internal/fudgecmd"
+	"github.com/fudgedr-project/fudgedr/internal/fudgecmd"
 )
 
 func main() {

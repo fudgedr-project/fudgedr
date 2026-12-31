@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 const (

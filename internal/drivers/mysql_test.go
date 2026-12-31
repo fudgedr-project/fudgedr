@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
 )
 
 func dockerShellScript(args []string) (string, bool) {

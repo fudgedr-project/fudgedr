@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/fudgedr/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
 )
 
 const (

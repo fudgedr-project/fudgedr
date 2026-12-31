@@ -1,8 +1,8 @@
 package core
 
 import (
-	"github.com/fudgedr/fudgedr/internal/s3store"
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func RedactText(rt *Runtime, value string) string {

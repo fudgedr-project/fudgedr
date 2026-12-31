@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/dockerx"
+	"github.com/fudgedr-project/fudgedr/internal/dockerx"
 )
 
 func writeDriverScript(t *testing.T, body string) string {

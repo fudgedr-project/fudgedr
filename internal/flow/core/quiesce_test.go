@@ -3,8 +3,8 @@ package core_test
 import (
 	"context"
 	"errors"
-	. "github.com/fudgedr/fudgedr/internal/flow/flowtest"
-	"github.com/fudgedr/fudgedr/internal/uncloudx"
+	. "github.com/fudgedr-project/fudgedr/internal/flow/flowtest"
+	"github.com/fudgedr-project/fudgedr/internal/uncloudx"
 	"github.com/psviderski/uncloud/api/pb"
 	"google.golang.org/grpc"
 	"net"

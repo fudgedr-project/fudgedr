@@ -18,9 +18,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 
-	"github.com/fudgedr/fudgedr/internal/endpoint"
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/endpoint"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 var (

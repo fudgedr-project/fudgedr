@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/s3gw"
-	"github.com/fudgedr/fudgedr/internal/s3store"
+	"github.com/fudgedr-project/fudgedr/internal/s3gw"
+	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
 // Spec: STO-001, STO-003, STO-016, STO-020, STO-022

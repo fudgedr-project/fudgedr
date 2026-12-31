@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/metrics"
+	"github.com/fudgedr-project/fudgedr/internal/metrics"
 )
 
 // Spec: OPS-027

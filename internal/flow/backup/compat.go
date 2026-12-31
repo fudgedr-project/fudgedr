@@ -1,6 +1,6 @@
 package backup
 
-import "github.com/fudgedr/fudgedr/internal/flow/core"
+import "github.com/fudgedr-project/fudgedr/internal/flow/core"
 
 type (
 	Runtime             = core.Runtime

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/config"
 )
 
 // Spec: CFG-001, STO-014

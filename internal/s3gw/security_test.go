@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func signGatewayRequestWithHeaders(req *http.Request, now time.Time, payloadHash string, signedHeaderNames []string) {

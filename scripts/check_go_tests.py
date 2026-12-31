@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROOFS = ROOT / "required_proofs.json"
-MODULE = "github.com/fudgedr/fudgedr"
+MODULE = "github.com/fudgedr-project/fudgedr"
 
 
 def discover_tests() -> set[str]:

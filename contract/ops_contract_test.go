@@ -10,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/config"
-	"github.com/fudgedr/fudgedr/internal/healthchecks"
-	"github.com/fudgedr/fudgedr/internal/provision"
-	"github.com/fudgedr/fudgedr/internal/sign"
-	"github.com/fudgedr/fudgedr/internal/sshx"
-	"github.com/fudgedr/fudgedr/internal/testmode"
+	"github.com/fudgedr-project/fudgedr/internal/config"
+	"github.com/fudgedr-project/fudgedr/internal/healthchecks"
+	"github.com/fudgedr-project/fudgedr/internal/provision"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sshx"
+	"github.com/fudgedr-project/fudgedr/internal/testmode"
 )
 
 func reviewFakeSSH(t *testing.T, body string) *sshx.Runner {

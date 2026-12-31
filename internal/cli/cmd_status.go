@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/fudgedr/fudgedr/internal/flow/core"
-	"github.com/fudgedr/fudgedr/internal/flow/doctor"
-	"github.com/fudgedr/fudgedr/internal/flow/operator"
+	"github.com/fudgedr-project/fudgedr/internal/flow/core"
+	"github.com/fudgedr-project/fudgedr/internal/flow/doctor"
+	"github.com/fudgedr-project/fudgedr/internal/flow/operator"
 )
 
 func runDoctor(ctx context.Context, args []string, globals globalOptions) (int, any, error) {

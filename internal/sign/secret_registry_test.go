@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fudgedr/fudgedr/internal/sign"
+	"github.com/fudgedr-project/fudgedr/internal/sign"
 )
 
 func TestIsSecretEnvironmentNameTokenRules(t *testing.T) {
