@@ -17,6 +17,7 @@ jobs:
       - name: Tier 1 unit tests
         run: python3 scripts/tier_timing.py --report go-test-tier1.json --label "Tier 1 unit tests" --budget-ms 35000 -- go test -json ./internal/... ./cmd/... -count=1
       - name: Upload Tier 1 report
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tier1-report
@@ -45,6 +46,7 @@ jobs:
           FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
         run: python3 scripts/tier_timing.py --report go-test-tier2.json --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json -count=1 -parallel=32 ./contract
       - name: Upload Tier 2 report
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tier2-report
