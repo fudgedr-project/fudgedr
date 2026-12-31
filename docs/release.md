@@ -38,11 +38,15 @@ and [ADR-0035](../../spec/decisions/0035-release-distribution-and-homebrew-tap.m
    - `build`: validates the tag/version match, runs `make release-smoke`,
      builds and verifies the four artifacts, and uploads them as a workflow
      artifact.
-   - `smoke`: native macOS Intel/Apple Silicon and Linux amd64/arm64 runners
-     verify checksums and archive entries, run `fudgectl --version` and
-     `--json --version`, scaffold a demo project, assert `env.production.sh`
-     mode `0600`, check `LICENSE` and `THIRD_PARTY_NOTICES.md`, and upload the
-     verified archive digest for each platform.
+   - `smoke`: native macOS Intel and Linux amd64/arm64 runners verify checksums
+     and archive entries, run `fudgectl --version` and `--json --version`,
+     scaffold a demo project, assert `env.production.sh` mode `0600`, check
+     `LICENSE` and `THIRD_PARTY_NOTICES.md`, and upload the verified archive
+     digest for each platform.
+   - `smoke-static`: verifies the `darwin/arm64` tarball checksum, archive
+     entries, Mach-O arm64 header, and Go build metadata on Ubuntu. While
+     GitHub-hosted macOS arm64 runners are capacity-constrained, run the
+     `darwin/arm64` smoke checks locally on an arm64 Mac before publication.
    - `attest`: re-verifies the artifacts statically and binds the smoke result
      digests, refuses an existing release, and attests all four tarballs,
      `checksums.txt`, and `sbom.cdx.json` with GitHub OIDC build provenance.
