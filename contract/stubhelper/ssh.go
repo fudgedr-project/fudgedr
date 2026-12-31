@@ -9,8 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"github.com/fudgedr/fudgedr/internal/config"
 )
 
 // runSSH implements the contract-test ssh stub. Commands that survive the
@@ -421,6 +419,11 @@ func sshRewriteSharedRoot(command, stateDir string) string {
 	return command
 }
 
+func stubEnvKey(project, env string) string {
+	sum := sha256.Sum256([]byte(project + "\x00" + env))
+	return project + "-" + env + "-" + hex.EncodeToString(sum[:4])
+}
+
 func prodEnvKey() string {
 	if override := os.Getenv("FAKE_PROD_ENV_KEY"); override != "" {
 		return override
@@ -428,7 +431,7 @@ func prodEnvKey() string {
 	if override := os.Getenv("FAKE_ENV_KEY"); override != "" {
 		return override
 	}
-	return config.EnvKey("ct", "production")
+	return stubEnvKey("ct", "production")
 }
 
 func stagingEnvKey() string {
@@ -438,7 +441,7 @@ func stagingEnvKey() string {
 	if override := os.Getenv("FAKE_ENV_KEY"); override != "" {
 		return override
 	}
-	return config.EnvKey("ct", "staging")
+	return stubEnvKey("ct", "staging")
 }
 
 func sshChildEnv(machine string) []string {

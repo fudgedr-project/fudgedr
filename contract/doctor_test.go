@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -21,6 +22,14 @@ import (
 	"github.com/fudgedr/fudgedr/internal/sign"
 	"github.com/fudgedr/fudgedr/internal/sshx"
 )
+
+func noopSSHRunner() *sshx.Runner {
+	return &sshx.Runner{
+		RunFunc: func(context.Context, sshx.Target, string, []byte, io.Writer, io.Writer) (sshx.Result, error) {
+			return sshx.Result{}, nil
+		},
+	}
+}
 
 type doctorCheck struct {
 	Name    string `json:"name"`
@@ -523,7 +532,7 @@ func TestDoctorHealthchecksExistenceFreshness(t *testing.T) {
 	}))
 	defer server.Close()
 	rt.Health = &healthchecks.Client{APIKey: "hc-key", APIBaseURL: server.URL, HTTPClient: server.Client()}
-	rt.SSH = &sshx.Runner{SSHBinary: "/usr/bin/true"}
+	rt.SSH = noopSSHRunner()
 	rt.Config.Hosts = map[string]config.HostConfig{}
 	rt.Config.Drill.Host = ""
 	rt.Config.Drill.LiveTarget = true
@@ -661,7 +670,7 @@ func runLiveScopeDoctor(t *testing.T, h *testHarness) *doctor.DoctorResult {
 		Config: cfg, ConfigPath: filepath.Join(h.repoDir, "fudge.toml"), ConfigDir: h.repoDir,
 		EnvName: "production", SourceProject: "ct", SourceEnv: "production",
 		Store: h.store, PublicKey: h.publicKey, PrivateKey: h.privateKey,
-		SSH: &sshx.Runner{SSHBinary: "/usr/bin/true"}, PingURLs: map[string]string{},
+		SSH: noopSSHRunner(), PingURLs: map[string]string{},
 	}
 	result, err := doctor.RunDoctor(context.Background(), rt)
 	if err != nil {
@@ -692,7 +701,7 @@ func runMinimalDoctor(t *testing.T, h *testHarness) *doctor.DoctorResult {
 		Config: cfg, ConfigPath: filepath.Join(h.repoDir, "fudge.toml"), ConfigDir: h.repoDir,
 		EnvName: "production", SourceProject: "ct", SourceEnv: "production",
 		Store: h.store, PublicKey: h.publicKey, PrivateKey: h.privateKey,
-		SSH: &sshx.Runner{SSHBinary: "/usr/bin/true"}, PingURLs: map[string]string{},
+		SSH: noopSSHRunner(), PingURLs: map[string]string{},
 	}
 	result, err := doctor.RunDoctor(context.Background(), rt)
 	if err != nil {
