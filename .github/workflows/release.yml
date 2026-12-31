@@ -249,6 +249,39 @@ jobs:
           PY
           cd ..
           python3 scripts/build_release.py verify --version "$VERSION" --output-dir release --skip-host-execution
+      - name: Write smoke result
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd release
+          archive="fudgectl_${VERSION}_darwin_arm64.tar.gz"
+          digest="$(sha256sum "$archive" | awk '{print $1}')"
+          ARCHIVE="$archive" DIGEST="$digest" python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          Path("smoke-darwin-arm64.json").write_text(
+              json.dumps(
+                  {
+                      "goos": "darwin",
+                      "goarch": "arm64",
+                      "archive": os.environ["ARCHIVE"],
+                      "sha256": os.environ["DIGEST"],
+                  },
+                  sort_keys=True,
+              )
+              + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload smoke result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-darwin-arm64
+          path: release/smoke-darwin-arm64.json
+          if-no-files-found: error
 
   attest:
     needs: [build, smoke, smoke-static]
