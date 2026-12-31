@@ -10,6 +10,34 @@ application data restores against a real Uncloud deployment.
 `fudge` is the host binary; `fudgectl` is the operator CLI. S3 holds the restic
 repository, signed run records, drill markers, leases, and control state.
 
+## Install with Homebrew
+
+Supported platforms: macOS Intel/Apple Silicon and Linux amd64/arm64.
+
+```sh
+brew install fudgedr-project/tap/fudgectl
+```
+
+Homebrew 6.0+ requires explicit trust for non-official taps; the fully qualified
+command above trusts only this formula. To tap manually:
+
+```sh
+brew tap fudgedr-project/tap
+brew trust --formula fudgedr-project/tap/fudgectl
+brew install fudgectl
+```
+
+Homebrew installs only the operator CLI `fudgectl`. Hosts receive the pinned
+`fudge` and `restic` binaries from `fudgectl init` and `fudgectl sync`; the
+Homebrew package does not install host binaries, Docker, or `uc`. Prerequisites
+for provisioning remain `uc` on `PATH` and SSH access to the target hosts (plus
+Docker as documented below).
+
+After upgrading `fudgectl`, run `fudgectl --env <env> sync` to ship the updated
+embedded `fudge` and `restic` binaries to hosts. Release artifacts are published
+with SHA-256 checksums, a CycloneDX SBOM, and GitHub build provenance
+attestations; see [docs/release.md](docs/release.md) for verification commands.
+
 ## 5-minute quickstart
 
 Prerequisites: Docker and `uc` on the operator, SSH access to the hosts, and
@@ -194,7 +222,8 @@ make verify-all       # full session gate: verify + e2e-preflight + test-e2e-ful
 make update-manifests # sync e2e/required_tests.json (Go tests are dynamically discovered; core proofs live in required_proofs.json)
 make install-hooks    # install .githooks/pre-push (runs make verify)
 make release-assets   # build/fetch release payloads into gitignored internal/provision/assets
-make release-smoke    # verify embedded release payloads and build a release-tagged fudgectl
+make release-smoke    # verify embedded release payloads, notices, and exact version output
+make release-package  # build and verify four release tarballs, checksums.txt, and sbom.cdx.json
 make release-fudgectl # build release-tagged fudgectl with embedded host binaries
 ```
 
@@ -203,3 +232,8 @@ a 4-host group (coordinator, peer, drill host, staging/live-target host) and
 credentials supplied via environment variables or a 0600 credentials file; see
 [docs/reference-e2e.md](docs/reference-e2e.md) for host inventory, matrix
 selection, and cleanup behavior.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE). Release artifacts embed restic 0.20.0 under
+the BSD 2-Clause License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

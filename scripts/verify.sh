@@ -34,7 +34,7 @@ Runs all fudgedr quality gates:
     only when ./contract is among the changed packages)
   - Go tests with -race, dynamic Go test discovery, and required_proofs.json enforcement (TST-004)
   - Required e2e test manifest freshness check (all modes)
-  - Python script self-tests (check_go_tests, check_secrets, e2e_credentials, build_release_assets)
+  - Python script self-tests (check_go_tests, check_secrets, e2e_credentials, build_release_assets, build_release)
   - gofmt check, go vet, go tool gocognit -test=false -over 20 ., go build
   - Secret scan (scripts/check_secrets.py .)
   - Python e2e unit tier (uv run --frozen --project e2e pytest e2e/test_*.py -q)
@@ -209,6 +209,7 @@ if [ "${FAST}" -eq 0 ]; then
   python3 -m unittest scripts/test_check_secrets.py
   python3 -m unittest scripts/test_e2e_credentials.py
   python3 -m unittest scripts/test_build_release_assets.py
+  python3 -m unittest scripts/test_build_release.py
 fi
 
 step "Formatting, vet, cognitive complexity, and build"

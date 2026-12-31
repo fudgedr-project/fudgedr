@@ -1,0 +1,504 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Cache restic release binaries
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /tmp/fudge-bin/cache
+          key: restic-0.20.0
+      - name: Verify release commit and tag
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin \
+            "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}" \
+            +refs/heads/main:refs/remotes/origin/main
+          head_commit="$(git rev-parse HEAD)"
+          tag_commit="$(git rev-parse "refs/tags/${GITHUB_REF_NAME}^{commit}")"
+          if [ "$tag_commit" != "$head_commit" ]; then
+            echo "tag ${GITHUB_REF_NAME} points at $tag_commit, checkout is $head_commit" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$head_commit" refs/remotes/origin/main; then
+            echo "release commit $head_commit is not on origin/main" >&2
+            exit 1
+          fi
+      - name: Validate release tag and version
+        id: version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "release tag $tag must match ^v[0-9]+\.[0-9]+\.[0-9]+$" >&2
+            exit 1
+          fi
+          version="${tag#v}"
+          source_version="$(awk -F'"' '/^const Version = / {print $2}' internal/buildinfo/version.go)"
+          if [ "$version" != "$source_version" ]; then
+            echo "tag $tag does not match internal/buildinfo/version.go Version $source_version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Release smoke
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: make release-smoke RELEASE_VERSION="$VERSION"
+      - name: Build release artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 scripts/build_release.py build \
+            --version "$VERSION" \
+            --output-dir build/release \
+            --assets-dir internal/provision/assets \
+            --ldflags-file build/release-ldflags.txt \
+            --assets-metadata-file build/release-assets.json
+      - name: Verify release artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 scripts/build_release.py verify --version "$VERSION" --output-dir build/release
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-assets
+          path: build/release/*
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            goos: darwin
+            goarch: amd64
+          - runner: macos-15
+            goos: darwin
+            goarch: arm64
+          - runner: ubuntu-24.04
+            goos: linux
+            goarch: amd64
+          - runner: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: release
+      - name: Verify checksums and smoke test
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          cd release
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            shasum -a 256 -c checksums.txt
+          else
+            sha256sum -c checksums.txt
+          fi
+          archive="fudgectl_${VERSION}_${GOOS}_${GOARCH}.tar.gz"
+          entries="$(tar -tzf "$archive")"
+          expected="$(printf 'LICENSE\nTHIRD_PARTY_NOTICES.md\nfudgectl')"
+          if [ "$entries" != "$expected" ]; then
+            echo "unexpected archive entries for $archive: $entries" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          tar -xzf "$archive" -C dist
+          test -f dist/LICENSE
+          test -f dist/THIRD_PARTY_NOTICES.md
+          test -f dist/fudgectl
+          version_output="$(./dist/fudgectl --version)"
+          if [ "$version_output" != "fudgectl $VERSION" ]; then
+            echo "unexpected --version output: $version_output" >&2
+            exit 1
+          fi
+          json_output="$(./dist/fudgectl --json --version)"
+          printf '%s' "$json_output" | python3 -c 'import json, os, sys; payload = json.load(sys.stdin); version = (payload.get("data") or {}).get("version"); assert version == os.environ["VERSION"], (version, os.environ["VERSION"])'
+          app_dir="$RUNNER_TEMP/app"
+          rm -rf "$app_dir"
+          ./dist/fudgectl scaffold --dir "$app_dir" --project demo
+          test -f "$app_dir/env.production.sh"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            mode="$(stat -f '%Lp' "$app_dir/env.production.sh")"
+          else
+            mode="$(stat -c '%a' "$app_dir/env.production.sh")"
+          fi
+          if [ "$mode" != "600" ]; then
+            echo "env.production.sh mode = $mode, want 600" >&2
+            exit 1
+          fi
+      - name: Write smoke result
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          cd release
+          archive="fudgectl_${VERSION}_${GOOS}_${GOARCH}.tar.gz"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            digest="$(shasum -a 256 "$archive" | awk '{print $1}')"
+          else
+            digest="$(sha256sum "$archive" | awk '{print $1}')"
+          fi
+          ARCHIVE="$archive" DIGEST="$digest" python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          Path(f"smoke-{os.environ['GOOS']}-{os.environ['GOARCH']}.json").write_text(
+              json.dumps(
+                  {
+                      "goos": os.environ["GOOS"],
+                      "goarch": os.environ["GOARCH"],
+                      "archive": os.environ["ARCHIVE"],
+                      "sha256": os.environ["DIGEST"],
+                  },
+                  sort_keys=True,
+              )
+              + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload smoke result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: release/smoke-${{ matrix.goos }}-${{ matrix.goarch }}.json
+          if-no-files-found: error
+
+  attest:
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Download release artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: build/release
+      - name: Download smoke results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: smoke-*
+          path: smoke-results
+          merge-multiple: true
+      - name: Verify release artifacts
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 scripts/build_release.py verify --version "$VERSION" --output-dir build/release --skip-host-execution
+      - name: Verify smoke results
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 scripts/build_release.py verify-smoke --version "$VERSION" --output-dir build/release --smoke-results-dir smoke-results
+      - name: Refuse existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          pages = json.loads(result.stdout)
+          releases = [release for page in pages for release in page]
+          if any(release.get("tag_name") == tag for release in releases):
+              raise SystemExit(f"release {tag} already exists; refusing to overwrite")
+          PY
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            build/release/fudgectl_${{ needs.build.outputs.version }}_darwin_amd64.tar.gz
+            build/release/fudgectl_${{ needs.build.outputs.version }}_darwin_arm64.tar.gz
+            build/release/fudgectl_${{ needs.build.outputs.version }}_linux_amd64.tar.gz
+            build/release/fudgectl_${{ needs.build.outputs.version }}_linux_arm64.tar.gz
+            build/release/checksums.txt
+            build/release/sbom.cdx.json
+
+  publish:
+    needs: [build, smoke, attest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Download release artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: build/release
+      - name: Download smoke results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: smoke-*
+          path: smoke-results
+          merge-multiple: true
+      - name: Verify release artifacts
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 scripts/build_release.py verify --version "$VERSION" --output-dir build/release --skip-host-execution
+      - name: Verify smoke results
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 scripts/build_release.py verify-smoke --version "$VERSION" --output-dir build/release --smoke-results-dir smoke-results
+      - name: Verify release commit and remote tag
+        run: |
+          set -euo pipefail
+          head_commit="$(git rev-parse HEAD)"
+          git fetch --no-tags origin \
+            "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}" \
+            +refs/heads/main:refs/remotes/origin/main
+          tag_commit="$(git rev-parse "refs/tags/${GITHUB_REF_NAME}^{commit}")"
+          if [ "$tag_commit" != "$head_commit" ]; then
+            echo "tag ${GITHUB_REF_NAME} points at $tag_commit, built commit is $head_commit" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$head_commit" refs/remotes/origin/main; then
+            echo "release commit $head_commit is not on origin/main" >&2
+            exit 1
+          fi
+          remote_tag="$(git ls-remote origin "refs/tags/${GITHUB_REF_NAME}^{}" | awk '{print $1}')"
+          if [ -z "$remote_tag" ]; then
+            remote_tag="$(git ls-remote origin "refs/tags/${GITHUB_REF_NAME}" | awk '{print $1}')"
+          fi
+          if [ "$remote_tag" != "$head_commit" ]; then
+            echo "remote tag ${GITHUB_REF_NAME} resolves to ${remote_tag:-<missing>}, want $head_commit" >&2
+            exit 1
+          fi
+      - name: Refuse existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          pages = json.loads(result.stdout)
+          releases = [release for page in pages for release in page]
+          if any(release.get("tag_name") == tag for release in releases):
+              raise SystemExit(f"release {tag} already exists; refusing to overwrite")
+          PY
+      - name: Write release notes
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## fudgectl v@VERSION@
+
+          ### Install
+
+          ```sh
+          brew install fudgedr-project/tap/fudgectl
+          ```
+
+          Homebrew installs only the operator CLI. Hosts receive pinned `fudge`
+          and `restic` binaries from `fudgectl init` and `fudgectl sync`.
+
+          ### Prerequisites
+
+          - `uc` on `PATH` and SSH access to target hosts.
+          - Docker on hosts as documented in the fudgedr README.
+
+          ### Verify release artifacts
+
+          ```sh
+          shasum -a 256 -c checksums.txt
+          gh attestation verify --repo @REPOSITORY@ <artifact>
+          ```
+
+          Release assets: four platform tarballs, `checksums.txt`, and `sbom.cdx.json`.
+
+          ### Upgrade hosts
+
+          After upgrading `fudgectl`, run `fudgectl --env <env> sync` to ship the
+          updated embedded `fudge` and `restic` binaries to hosts.
+
+          ### License
+
+          Apache-2.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md` in every tarball.
+          EOF
+          sed -i -e "s|@VERSION@|${VERSION}|g" -e "s|@REPOSITORY@|${GITHUB_REPOSITORY}|g" release-notes.md
+      - name: Create draft release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --title "fudgectl v${VERSION}" \
+            --notes-file release-notes.md
+          for attempt in 1 2 3 4 5; do
+            missing="$(
+              python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = os.environ["VERSION"]
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          pages = json.loads(result.stdout)
+          releases = [release for page in pages for release in page]
+          release = next((entry for entry in releases if entry.get("tag_name") == tag), None)
+          if release is None:
+              raise SystemExit(f"release {tag} not found after create")
+          existing = {asset["name"] for asset in release.get("assets", [])}
+          names = [
+              f"fudgectl_{version}_darwin_amd64.tar.gz",
+              f"fudgectl_{version}_darwin_arm64.tar.gz",
+              f"fudgectl_{version}_linux_amd64.tar.gz",
+              f"fudgectl_{version}_linux_arm64.tar.gz",
+              "checksums.txt",
+              "sbom.cdx.json",
+          ]
+          for name in names:
+              if name not in existing:
+                  print(f"build/release/{name}")
+          PY
+            )"
+            if [ -z "$missing" ]; then
+              break
+            fi
+            mapfile -t assets <<< "$missing"
+            if ! gh release upload "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              "${assets[@]}"; then
+              if [ "$attempt" -eq 5 ]; then
+                echo "failed to upload release assets after 5 attempts" >&2
+                exit 1
+              fi
+              sleep 3
+            fi
+          done
+      - name: Verify remote release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          release_dir = Path("build/release")
+          expected = {}
+          for path in sorted(release_dir.iterdir()):
+              if not path.is_file():
+                  continue
+              digest = hashlib.sha256()
+              with path.open("rb") as handle:
+                  for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                      digest.update(chunk)
+              expected[path.name] = "sha256:" + digest.hexdigest()
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          pages = json.loads(result.stdout)
+          releases = [release for page in pages for release in page]
+          release = next((entry for entry in releases if entry.get("tag_name") == tag), None)
+          if release is None:
+              raise SystemExit(f"release {tag} not found after upload")
+          if not release.get("draft"):
+              raise SystemExit(f"release {tag} is not a draft before publication")
+          assets = {asset["name"]: asset.get("digest") for asset in release.get("assets", [])}
+          if set(assets) != set(expected):
+              raise SystemExit(
+                  f"remote asset names {sorted(assets)} != expected {sorted(expected)}"
+              )
+          for name, digest in expected.items():
+              if assets[name] != digest:
+                  raise SystemExit(
+                      f"remote digest for {name} = {assets[name]!r}, want {digest!r}"
+                  )
+          print(f"verified {len(expected)} remote release assets")
+          PY
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -4,6 +4,10 @@ package provision
 
 import (
 	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -31,6 +35,7 @@ func TestEmbeddedReleaseArtifacts(t *testing.T) {
 		if err := fudgeArtifact.Verify(); err != nil {
 			t.Fatalf("verify embedded fudge linux/%s: %v", arch, err)
 		}
+		verifyEmbeddedBinaryExecution(t, "fudge", arch, fudgeArtifact, buildinfo.Version, "--version")
 
 		resticArtifact, err := ResolveResticBinary(arch)
 		if err != nil {
@@ -48,6 +53,7 @@ func TestEmbeddedReleaseArtifacts(t *testing.T) {
 		if err := resticArtifact.Verify(); err != nil {
 			t.Fatalf("verify embedded restic linux/%s: %v", arch, err)
 		}
+		verifyEmbeddedBinaryExecution(t, "restic", arch, resticArtifact, PinnedResticVersion, "version")
 	}
 
 	clearBinaryEnv(t, "amd64")
@@ -55,5 +61,31 @@ func TestEmbeddedReleaseArtifacts(t *testing.T) {
 	if _, err := ResolveFudgeBinary("amd64"); err == nil || !errors.Is(err, config.ErrUsage) ||
 		!strings.Contains(err.Error(), "conflicts with the embedded") {
 		t.Fatalf("release build accepted conflicting embedded hash override: %v", err)
+	}
+}
+
+func verifyEmbeddedBinaryExecution(t *testing.T, tool, arch string, artifact *BinaryArtifact, wantVersion, versionArg string) {
+	t.Helper()
+	if runtime.GOOS != "linux" || runtime.GOARCH != arch {
+		return
+	}
+	data, err := artifact.readBytes()
+	if err != nil {
+		t.Fatalf("read embedded %s linux/%s: %v", tool, arch, err)
+	}
+	path := filepath.Join(t.TempDir(), tool)
+	if err := os.WriteFile(path, data, 0o755); err != nil {
+		t.Fatalf("write embedded %s linux/%s: %v", tool, arch, err)
+	}
+	if err := os.Chmod(path, 0o755); err != nil {
+		t.Fatalf("chmod embedded %s linux/%s: %v", tool, arch, err)
+	}
+	output, err := exec.Command(path, versionArg).CombinedOutput()
+	if err != nil {
+		t.Fatalf("run embedded %s linux/%s %s: %v\n%s", tool, arch, versionArg, err, output)
+	}
+	got := normalizeBinaryVersion(tool, string(output))
+	if got != wantVersion {
+		t.Fatalf("embedded %s linux/%s version = %q, want %q (output %q)", tool, arch, got, wantVersion, output)
 	}
 }

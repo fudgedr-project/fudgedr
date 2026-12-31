@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 import re
 import sys
 import unittest
@@ -88,6 +89,54 @@ class BuildReleaseAssetsTest(unittest.TestCase):
             assets.resolve_path(assets.DEFAULT_LDFLAGS_FILE),
             REPO_ROOT / "build/release-ldflags.txt",
         )
+        self.assertEqual(
+            assets.resolve_path(assets.DEFAULT_METADATA_FILE),
+            REPO_ROOT / "build/release-assets.json",
+        )
+
+    def test_artifact_metadata_records_hashes_and_sizes(self):
+        payload = b"fudge-binary"
+        compressed = assets.gzip_deterministic(payload)
+        entry = assets.artifact_metadata(payload, compressed, "fudge-linux-amd64.gz")
+        self.assertEqual(entry["asset"], "fudge-linux-amd64.gz")
+        self.assertEqual(entry["uncompressed_sha256"], assets.sha256_hex(payload))
+        self.assertEqual(entry["uncompressed_size"], len(payload))
+        self.assertEqual(entry["gzip_sha256"], assets.sha256_hex(compressed))
+        self.assertEqual(entry["gzip_size"], len(compressed))
+        self.assertNotIn("version", entry)
+
+        restic_entry = assets.artifact_metadata(
+            payload, compressed, "restic-linux-amd64.gz", {"version": assets.RESTIC_VERSION}
+        )
+        self.assertEqual(restic_entry["version"], assets.RESTIC_VERSION)
+
+    def test_metadata_document_is_deterministic_and_sorted(self):
+        fudge = {
+            "amd64": {"asset": "fudge-linux-amd64.gz", "uncompressed_sha256": "a" * 64},
+            "arm64": {"asset": "fudge-linux-arm64.gz", "uncompressed_sha256": "b" * 64},
+        }
+        restic = {
+            "amd64": {
+                "asset": "restic-linux-amd64.gz",
+                "uncompressed_sha256": "c" * 64,
+                "version": assets.RESTIC_VERSION,
+            },
+            "arm64": {
+                "asset": "restic-linux-arm64.gz",
+                "uncompressed_sha256": "d" * 64,
+                "version": assets.RESTIC_VERSION,
+            },
+        }
+        first = assets.metadata_document(fudge, restic)
+        second = assets.metadata_document(fudge, restic)
+        self.assertEqual(first, second)
+        document = json.loads(first.decode("utf-8"))
+        self.assertEqual(document["schema"], assets.METADATA_SCHEMA)
+        self.assertEqual(set(document["fudge"]), set(assets.ARCHES))
+        self.assertEqual(set(document["restic"]), set(assets.ARCHES))
+        self.assertEqual(document["restic"]["amd64"]["version"], assets.RESTIC_VERSION)
+        self.assertEqual(document["restic"]["arm64"]["version"], assets.RESTIC_VERSION)
+        self.assertLess(first.index(b'"amd64"'), first.index(b'"arm64"'))
 
 
 if __name__ == "__main__":
