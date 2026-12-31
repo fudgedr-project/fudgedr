@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
 	"github.com/fudgedr-project/fudgedr/internal/s3store"
 )
 
@@ -93,7 +94,7 @@ func TestCLIStatusTextAndMetaArgs(t *testing.T) {
 	if valueArg.exitCode == 0 {
 		t.Fatalf("restore --run version unexpectedly succeeded: %s", valueArg.stdout)
 	}
-	if strings.Contains(valueArg.stdout, "fudgectl "+"0.1.0") || strings.Contains(valueArg.stdout, "version") && !strings.Contains(valueArg.stdout, "fudge/v1") {
+	if strings.Contains(valueArg.stdout, "fudgectl "+buildinfo.Version) || strings.Contains(valueArg.stdout, "version") && !strings.Contains(valueArg.stdout, "fudge/v1") {
 		t.Fatalf("value argument triggered version output: %s", valueArg.stdout)
 	}
 }

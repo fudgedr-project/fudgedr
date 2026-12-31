@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
 	"github.com/fudgedr-project/fudgedr/internal/config"
 	"github.com/fudgedr-project/fudgedr/internal/s3store"
 	"github.com/fudgedr-project/fudgedr/internal/sign"
@@ -551,7 +552,7 @@ func newHarness(t harnessTB, mysql bool) *testHarness {
 		"FAKE_STATE_DIR="+h.stateDir,
 		"FAKE_HOST_ROOTS_ROOT="+filepath.Join(h.dir, "hosts"),
 		"FUDGE_RESTIC_CACHE_DIR="+filepath.Join(h.dir, "cache"),
-		"FUDGE_VERSION=0.1.0",
+		"FUDGE_VERSION="+buildinfo.Version,
 		"FUDGE_RESTIC_VERSION=0.20.0",
 		"FUDGE_FUDGE_BINARY_AMD64="+fudgeBinary,
 		"FUDGE_FUDGE_BINARY_ARM64="+fudgeBinary,

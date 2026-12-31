@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/fudgedr-project/fudgedr/internal/buildinfo"
 	"github.com/fudgedr-project/fudgedr/internal/config"
 	"github.com/fudgedr-project/fudgedr/internal/provision"
 	"github.com/fudgedr-project/fudgedr/internal/s3store"
@@ -19,7 +20,7 @@ import (
 
 const fakeFudgeScript = `#!/bin/bash
 if [ "$1" = "--version" ] || [ "$1" = "version" ]; then
-  echo "fudge 0.1.0"
+  echo "fudge ` + buildinfo.Version + `"
   exit 0
 fi
 sub=""
