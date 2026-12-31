@@ -1,0 +1,48 @@
+# Shared ERPNext application topology for all environments.
+# Environment overlays add x-context, x-machines, x-ports, and env-specific
+# secret sources. Compose files are operator-local and never shipped to hosts
+# (CFG-012, PROV-010).
+
+services:
+  db:
+    # Frappe v15 requires MariaDB-compatible DDL; MySQL 8 rejects Frappe's
+    # TEXT/BLOB defaults. The mysql driver supports MariaDB 10.6.
+    image: mariadb:10.6
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MARIADB_ROOT_PASSWORD: secret://db_password
+      MARIADB_DATABASE: erpnext
+      MARIADB_USER: erpnext
+      MARIADB_PASSWORD: secret://db_password
+    volumes:
+      # MariaDB datastore volume: backed up logically by [drivers.erpnext_db]
+      # (mysqldump), not by a volume-driver component.
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: frappe/erpnext:v15.129.3
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: erpnext
+      DB_USER: erpnext
+      DB_PASSWORD: secret://db_password
+      ADMIN_PASSWORD: secret://erpnext_admin_password
+    volumes:
+      # Volume driver erpnext_sites; app is in [quiesce] services (DRV-007).
+      - erpnext_sites:/home/frappe/frappe-bench/sites
+      # Path driver erpnext_config; app is in [quiesce] services (DRV-008).
+      - /srv/erpnext/config:/home/frappe/frappe-bench/config
+    # App-phase init/schema/readiness hooks belong here; the recovery data
+    # phase deploys only `db`, so none run before data restore (RST-014).
+
+volumes:
+  db_data:
+  erpnext_sites:

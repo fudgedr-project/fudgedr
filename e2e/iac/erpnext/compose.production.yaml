@@ -1,0 +1,16 @@
+# Production environment overlay: context, placement, ingress, secret sources.
+x-context: erpnext-prod
+
+services:
+  db:
+    x-machines: erpnext-prod-1
+  app:
+    x-machines: erpnext-prod-2
+    x-ports:
+      - erpnext.example.com:8000/https
+
+secrets:
+  db_password:
+    environment: ERPNEXT_DB_PASSWORD
+  erpnext_admin_password:
+    environment: ERPNEXT_ADMIN_PASSWORD

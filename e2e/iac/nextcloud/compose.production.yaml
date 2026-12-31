@@ -1,0 +1,16 @@
+# Production environment overlay: context, placement, ingress, secret sources.
+x-context: nextcloud-prod
+
+services:
+  db:
+    x-machines: nextcloud-prod-1
+  app:
+    x-machines: nextcloud-prod-2
+    x-ports:
+      - nextcloud.example.com:80/https
+
+secrets:
+  db_password:
+    environment: NEXTCLOUD_DB_PASSWORD
+  nextcloud_admin_password:
+    environment: NEXTCLOUD_ADMIN_PASSWORD

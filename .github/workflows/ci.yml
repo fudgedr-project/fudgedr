@@ -1,0 +1,211 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tier1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Prewarm Tier 1 compile
+        run: go test -run '^$' ./internal/... ./cmd/... -count=1
+      - name: Tier 1 unit tests
+        run: python3 scripts/tier_timing.py --report go-test-tier1.json --label "Tier 1 unit tests" --budget-ms 35000 -- go test -json ./internal/... ./cmd/... -count=1
+      - name: Upload Tier 1 report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tier1-report
+          path: go-test-tier1.json
+          if-no-files-found: error
+
+  tier2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Cache contract binaries
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /tmp/fudge-contract-cache
+          key: ${{ runner.os }}-contract-${{ hashFiles('go.mod', 'go.sum', 'cmd/**', 'internal/**', 'contract/stubhelper/**') }}
+      - name: Pre-build contract binaries
+        env:
+          FUDGE_CONTRACT_BUILD_ONLY: "1"
+          FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
+        run: go test ./contract -run '^$' -count=1
+      - name: Tier 2 contract tests
+        env:
+          FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
+        run: python3 scripts/tier_timing.py --report go-test-tier2.json --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json ./contract -count=1
+      - name: Upload Tier 2 report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tier2-report
+          path: go-test-tier2.json
+          if-no-files-found: error
+
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Cache contract binaries
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /tmp/fudge-contract-cache
+          key: ${{ runner.os }}-contract-race-${{ hashFiles('go.mod', 'go.sum', 'cmd/**', 'internal/**', 'contract/stubhelper/**') }}
+      - name: Pre-build contract binaries with race
+        env:
+          FUDGE_CONTRACT_BUILD_ONLY: "1"
+          FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
+        run: go test -race ./contract -run '^$' -count=1
+      - name: Race tests
+        env:
+          FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
+        run: go test -race ./internal/... ./cmd/... ./contract -count=1
+
+  lint-and-traceability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+      - name: Check required test manifests are in sync
+        run: PYTHONPATH=e2e uv run --frozen --project e2e python -m harness.required_tests --check
+      - name: Repository script self-tests
+        run: |
+          python3 -m unittest scripts/test_check_go_tests.py
+          python3 -m unittest scripts/test_check_secrets.py
+          python3 -m unittest scripts/test_e2e_credentials.py
+          python3 -m unittest scripts/test_build_release_assets.py
+      - name: Format check
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files (run: gofmt -w .):" >&2
+            printf '%s\n' "$unformatted" >&2
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: Cognitive complexity gate
+        run: go tool gocognit -test=false -over 20 .
+      - name: Build
+        run: go build ./...
+      - name: Secret scan
+        run: python3 scripts/check_secrets.py .
+      - name: Require spec repository on primary repo
+        if: github.repository == 'fudgedr/fudgedr'
+        env:
+          FUDGE_SPEC_REPOSITORY: ${{ vars.FUDGE_SPEC_REPOSITORY }}
+        run: |
+          if [ -z "$FUDGE_SPEC_REPOSITORY" ]; then
+            echo "FUDGE_SPEC_REPOSITORY must be set on the primary fudgedr/fudgedr repository so the spec traceability checks run" >&2
+            exit 1
+          fi
+      - name: Verify spec checkout ref is pinned
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        env:
+          FUDGE_SPEC_REF: ${{ vars.FUDGE_SPEC_REF }}
+        run: |
+          if ! printf '%s' "$FUDGE_SPEC_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "FUDGE_SPEC_REF must be a pinned 40-character commit SHA" >&2
+            exit 1
+          fi
+      - name: Check out spec repository
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ vars.FUDGE_SPEC_REPOSITORY }}
+          ref: ${{ vars.FUDGE_SPEC_REF }}
+          path: spec
+      - name: Doc drift checker self-tests
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        run: python3 -m unittest scripts/test_check_doc_drift.py
+      - name: Check docs and defaults drift against Go source
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        env:
+          FUDGE_SPEC_DIR: spec
+        run: python3 scripts/check_doc_drift.py
+      - name: Traceability checker self-tests
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        run: python3 spec/test_check_traceability.py
+      - name: Traceability matrix freshness check
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        run: python3 spec/check_traceability.py
+      - name: Write traceability matrix
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        run: python3 spec/check_traceability.py --write
+      - name: Upload traceability matrix
+        if: vars.FUDGE_SPEC_REPOSITORY != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: traceability-matrix
+          path: spec/traceability.md
+          if-no-files-found: error
+
+  verify-go-reports:
+    needs: [tier1, tier2]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Download Tier 1 report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tier1-report
+          path: reports
+      - name: Download Tier 2 report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tier2-report
+          path: reports
+      - name: Enforce required Go tests across tiers
+        run: |
+          : > go-test.json
+          for report in reports/go-test-tier1.json reports/go-test-tier2.json; do
+            if [ -f "$report" ]; then
+              cat "$report" >> go-test.json
+            fi
+          done
+          python3 scripts/check_go_tests.py go-test.json
+
+  release-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - name: Cache restic release binaries
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /tmp/fudge-bin/cache
+          key: restic-0.20.0
+      - name: Release smoke
+        run: make release-smoke
+
+  e2e-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+      - name: Python harness unit tests
+        run: uv run --frozen --project e2e pytest e2e/test_*.py -q

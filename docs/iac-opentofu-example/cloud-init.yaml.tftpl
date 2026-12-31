@@ -1,0 +1,18 @@
+#cloud-config
+hostname: ${hostname}
+preserve_hostname: false
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+write_files:
+  - path: /etc/fudgedr/host-role
+    permissions: "0644"
+    content: |
+      ${role}
+runcmd:
+  - |
+    set -euo pipefail
+    export UNCLOUD_VERSION=${uncloud_version}
+    curl -fsSL https://get.uncloud.run/install.sh | sh
+final_message: "fudgedr ${role} host ready for uncloud"

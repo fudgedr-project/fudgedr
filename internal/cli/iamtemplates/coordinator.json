@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:DeleteObject"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/locks/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/state/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/probes/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/live/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<bucket>",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "<project>/<env>/*"
+          ]
+        }
+      }
+    }
+  ]
+}

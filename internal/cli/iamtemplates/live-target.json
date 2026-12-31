@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/runs/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/drills/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/locks/lease.json",
+        "arn:aws:s3:::<bucket>/<project>/<env>/live/<target-env>/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<bucket>",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "<project>/<env>/runs/*",
+            "<project>/<env>/drills/*",
+            "<project>/<env>/restic/*",
+            "<project>/<env>/locks/lease.json",
+            "<project>/<env>/live/<target-env>/*"
+          ]
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/live/<target-env>/*"
+      ]
+    }
+  ]
+}

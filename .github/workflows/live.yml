@@ -1,0 +1,107 @@
+name: live
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: live-e2e
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: "1.26.0"
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+      - name: Cache e2e build artifacts
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ runner.temp }}/fudge-e2e-cache
+          key: ${{ runner.os }}-e2e-${{ hashFiles('go.mod', 'go.sum', 'cmd/**', 'internal/**', 'e2e/**') }}
+      - name: Connect Tailscale
+        uses: tailscale/github-action@93605f7b8f223bf5f44e83275e64fb28f3e49d9e # v3.1.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Materialize e2e SSH key
+        env:
+          FUDGE_E2E_SSH_KEY_SECRET: ${{ secrets.FUDGE_E2E_SSH_KEY }}
+        run: |
+          if [ -z "$FUDGE_E2E_SSH_KEY_SECRET" ]; then
+            echo "FUDGE_E2E_SSH_KEY secret is required for live e2e" >&2
+            exit 1
+          fi
+          if printf '%s' "$FUDGE_E2E_SSH_KEY_SECRET" | grep -q 'PRIVATE KEY'; then
+            key_path="$RUNNER_TEMP/fudge-e2e-ssh-key"
+            (umask 077 && printf '%s\n' "$FUDGE_E2E_SSH_KEY_SECRET" > "$key_path")
+            chmod 600 "$key_path"
+            echo "FUDGE_E2E_SSH_KEY=$key_path" >> "$GITHUB_ENV"
+          else
+            echo "FUDGE_E2E_SSH_KEY=$FUDGE_E2E_SSH_KEY_SECRET" >> "$GITHUB_ENV"
+          fi
+      - name: Require Healthchecks credentials for Tier 3 e2e
+        env:
+          FUDGE_E2E_HEALTHCHECKS_API_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_API_KEY }}
+          FUDGE_E2E_HEALTHCHECKS_PING_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_PING_KEY }}
+        run: |
+          if [ -z "$FUDGE_E2E_HEALTHCHECKS_API_KEY" ] || [ -z "$FUDGE_E2E_HEALTHCHECKS_PING_KEY" ]; then
+            echo "FUDGE_E2E_HEALTHCHECKS_API_KEY and FUDGE_E2E_HEALTHCHECKS_PING_KEY secrets are required so Healthchecks integration is always exercised" >&2
+            exit 1
+          fi
+      - name: Tier 3 live e2e (per-profile 15m, command 45m budget)
+        timeout-minutes: 60
+        env:
+          FUDGE_E2E_S3_ACCESS_KEY: ${{ secrets.FUDGE_E2E_S3_ACCESS_KEY }}
+          FUDGE_E2E_S3_ACCESS_SECRET: ${{ secrets.FUDGE_E2E_S3_ACCESS_SECRET }}
+          FUDGE_E2E_S3_READONLY_SECRET: ${{ secrets.FUDGE_E2E_S3_READONLY_SECRET }}
+          FUDGE_E2E_S3_ENDPOINT: ${{ secrets.FUDGE_E2E_S3_ENDPOINT }}
+          FUDGE_E2E_S3_BUCKET: ${{ secrets.FUDGE_E2E_S3_BUCKET }}
+          FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET: ${{ vars.FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET || secrets.FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET }}
+          FUDGE_E2E_EXPECTED_S3_ENDPOINT: ${{ vars.FUDGE_E2E_EXPECTED_S3_ENDPOINT || secrets.FUDGE_E2E_EXPECTED_S3_ENDPOINT }}
+          FUDGE_E2E_HEALTHCHECKS_API_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_API_KEY }}
+          FUDGE_E2E_HEALTHCHECKS_PING_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_PING_KEY }}
+          FUDGE_E2E_TAILSCALE_API_KEY: ${{ secrets.FUDGE_E2E_TAILSCALE_API_KEY }}
+          FUDGE_E2E_HOSTS: ${{ secrets.FUDGE_E2E_HOSTS }}
+          FUDGE_E2E_CACHE_DIR: ${{ runner.temp }}/fudge-e2e-cache
+          FUDGE_E2E_REPORT_DIR: ${{ runner.temp }}/fudge-e2e-reports
+          FUDGE_E2E_LIVE_PROFILE_BUDGET_SECONDS: "900"
+          FUDGE_E2E_LIVE_COMMAND_BUDGET_SECONDS: "2700"
+        run: uv run --frozen --project e2e pytest e2e/live -q
+      - name: Tier 3 outer e2e proofs (command 10m budget)
+        timeout-minutes: 20
+        env:
+          FUDGE_E2E_S3_ACCESS_KEY: ${{ secrets.FUDGE_E2E_S3_ACCESS_KEY }}
+          FUDGE_E2E_S3_ACCESS_SECRET: ${{ secrets.FUDGE_E2E_S3_ACCESS_SECRET }}
+          FUDGE_E2E_S3_READONLY_SECRET: ${{ secrets.FUDGE_E2E_S3_READONLY_SECRET }}
+          FUDGE_E2E_S3_ENDPOINT: ${{ secrets.FUDGE_E2E_S3_ENDPOINT }}
+          FUDGE_E2E_S3_BUCKET: ${{ secrets.FUDGE_E2E_S3_BUCKET }}
+          FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET: ${{ vars.FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET || secrets.FUDGE_E2E_EXPECTED_UPSTREAM_BUCKET }}
+          FUDGE_E2E_EXPECTED_S3_ENDPOINT: ${{ vars.FUDGE_E2E_EXPECTED_S3_ENDPOINT || secrets.FUDGE_E2E_EXPECTED_S3_ENDPOINT }}
+          FUDGE_E2E_HEALTHCHECKS_API_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_API_KEY }}
+          FUDGE_E2E_HEALTHCHECKS_PING_KEY: ${{ secrets.FUDGE_E2E_HEALTHCHECKS_PING_KEY }}
+          FUDGE_E2E_TAILSCALE_API_KEY: ${{ secrets.FUDGE_E2E_TAILSCALE_API_KEY }}
+          FUDGE_E2E_HOSTS: ${{ secrets.FUDGE_E2E_HOSTS }}
+          FUDGE_E2E_CACHE_DIR: ${{ runner.temp }}/fudge-e2e-cache
+          FUDGE_E2E_REPORT_DIR: ${{ runner.temp }}/fudge-e2e-reports
+          FUDGE_E2E_OUTER_BUDGET_SECONDS: "600"
+        run: uv run --frozen --project e2e pytest e2e/outer -q
+      - name: Upload e2e failure reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-reports
+          path: ${{ runner.temp }}/fudge-e2e-reports
+          if-no-files-found: ignore
+      - name: Remove materialized e2e SSH key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fudge-e2e-ssh-key"

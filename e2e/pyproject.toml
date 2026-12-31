@@ -1,0 +1,20 @@
+[project]
+name = "fudgedr-e2e"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography>=44",
+    "pytest>=8",
+    "pytest-xdist>=3",
+    "pyyaml>=6.0.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+addopts = "-q --dist loadgroup"
+markers = [
+    "live: Tier 3 live e2e suite",
+    "outer: dirty-host detection/cleanup and fail-closed proofs",
+    "outer_hermetic: outer proof requiring no live hosts or S3 credentials",
+    "outer_live: outer proof requiring live hosts and/or S3 credentials",
+]

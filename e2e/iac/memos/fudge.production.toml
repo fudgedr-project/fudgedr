@@ -1,0 +1,26 @@
+# Production environment overlay (merged over fudge.toml).
+# Maps ([hosts.*], [drivers.*]) merge by key; scalars and arrays replace (CFG-005).
+
+uncloud_context = "memos-prod"   # CFG-010
+
+[project]
+coordinator = "memos-prod-1"     # explicit uncloud machine name (CFG-015, COORD-001)
+compose = ["compose.yaml", "compose.production.yaml"]
+
+[hosts.memos-prod-1]
+ssh = "root@10.0.0.51"
+
+[hosts.memos-prod-2]
+ssh = "root@10.0.0.52"
+
+[drill]
+host = "root@drill.example.com"   # standalone Debian 13 drill host, direct SSH, outside the cluster (CFG-014, DRL-001)
+
+[drivers.memos_db]
+host = "memos-prod-2"
+
+[drivers.memos_attachments]
+host = "memos-prod-2"
+
+[drivers.memos_config]
+host = "memos-prod-2"

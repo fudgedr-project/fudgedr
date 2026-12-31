@@ -1,0 +1,39 @@
+# Live drill context overlay: a non-production Uncloud context used as the
+# target of production live drills (CFG-024, DRL-007, DRL-013).
+# fudgectl sync installs no backup timer or service here (PROV-013).
+
+uncloud_context = "memos-staging"
+
+[project]
+coordinator = "memos-staging-1"
+compose = ["compose.yaml", "compose.staging.yaml"]
+
+# Same endpoint and bucket as production (inherited from fudge.toml): live
+# drills restore a production run read-only from the production repo.
+# env.staging.sh credentials are scoped per STO-022 to production runs/,
+# drills/, and restic/ (read), the exact production locks/lease.json,
+# and the live control namespace
+# <project>/<env>/live/<target-env>/ (read/write/delete); production
+# state/, probes/, and other locks/ keys are forbidden. [signing] public_key is
+# inherited from fudge.toml and pins the production verification key (DRL-013).
+
+[hosts.memos-staging-1]
+ssh = "root@10.0.0.61"
+
+# Inherits live_context/grace from fudge.toml; cadences are disabled because
+# staging is a drill target, not a drill owner (CFG-014, DRL-012). No [drill]
+# host is declared here: a live-target context owns no offline drill host and
+# receives no drill-host role credentials (STO-017, STO-022, PROV-013).
+[drill]
+offline_every = "off"
+live_every = "off"
+live_target = true   # no backup timer/service on this coordinator (CFG-024, PROV-013)
+
+[drivers.memos_db]
+host = "memos-staging-1"
+
+[drivers.memos_attachments]
+host = "memos-staging-1"
+
+[drivers.memos_config]
+host = "memos-staging-1"

@@ -1,0 +1,26 @@
+# Production environment overlay (merged over fudge.toml).
+# Maps ([hosts.*], [drivers.*]) merge by key; scalars and arrays replace (CFG-005).
+
+uncloud_context = "erpnext-prod"   # CFG-010
+
+[project]
+coordinator = "erpnext-prod-1"     # explicit uncloud machine name (CFG-015, COORD-001)
+compose = ["compose.yaml", "compose.production.yaml"]
+
+[hosts.erpnext-prod-1]
+ssh = "root@10.0.0.31"
+
+[hosts.erpnext-prod-2]
+ssh = "root@10.0.0.32"
+
+[drill]
+host = "root@drill.example.com"   # standalone Debian 13 drill host, direct SSH, outside the cluster (CFG-014, DRL-001)
+
+[drivers.erpnext_db]
+host = "erpnext-prod-1"
+
+[drivers.erpnext_sites]
+host = "erpnext-prod-2"
+
+[drivers.erpnext_config]
+host = "erpnext-prod-2"

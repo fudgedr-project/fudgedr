@@ -1,0 +1,39 @@
+# Shared Memos application topology for all environments.
+# Environment overlays add x-context, x-machines, x-ports, and env-specific
+# secret sources. Compose files are operator-local and never shipped to hosts
+# (CFG-012, PROV-010).
+#
+# Memos uses SQLite in the single-instance deployment: the database file
+# (memos_prod.db) lives in the memos_data volume backed up through the
+# memos_db sqlite driver, while attachments live in a separate
+# memos_attachments volume backed up through the memos_attachments volume
+# driver. /etc/memos/config is the declarative configuration directory
+# (backed up through the memos_config path driver).
+
+services:
+  app:
+    image: neosmemo/memos:26.11.3
+    environment:
+      MEMOS_PORT: "5230"
+      MEMOS_DRIVER: sqlite
+      MEMOS_DATA: /var/opt/memos
+      MEMOS_INSTANCE_URL: https://memos.example.com
+    volumes:
+      # SQLite driver memos_db (database file parent /var/opt/memos); app is
+      # in [quiesce] services so the helper container backs up a quiesced DB.
+      - memos_data:/var/opt/memos
+      # Volume driver memos_attachments; app is in [quiesce] services (DRV-007).
+      - memos_attachments:/var/opt/memos/attachments
+      # Path driver memos_config; app is in [quiesce] services (DRV-008).
+      - /srv/memos/config:/etc/memos/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5230/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # App-phase init/schema/readiness hooks belong here; the recovery data
+    # phase never deploys the app, so none run before data restore (RST-014).
+
+volumes:
+  memos_data:
+  memos_attachments:

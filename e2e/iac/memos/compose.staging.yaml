@@ -1,0 +1,8 @@
+# Staging (live drill context) overlay: context, placement, ingress.
+x-context: memos-staging
+
+services:
+  app:
+    x-machines: memos-staging-1
+    x-ports:
+      - memos.staging.example.com:5230/https

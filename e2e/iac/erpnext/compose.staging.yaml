@@ -1,0 +1,16 @@
+# Staging (live drill context) overlay: context, placement, ingress, secret sources.
+x-context: erpnext-staging
+
+services:
+  db:
+    x-machines: erpnext-staging-1
+  app:
+    x-machines: erpnext-staging-1
+    x-ports:
+      - erpnext.staging.example.com:8000/https
+
+secrets:
+  db_password:
+    environment: ERPNEXT_DB_PASSWORD
+  erpnext_admin_password:
+    environment: ERPNEXT_ADMIN_PASSWORD

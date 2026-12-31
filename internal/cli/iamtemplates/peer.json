@@ -1,0 +1,45 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/runs/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/locks/lease.json"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/data/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/index/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/snapshots/*",
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/locks/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:DeleteObject"],
+      "Resource": [
+        "arn:aws:s3:::<bucket>/<project>/<env>/restic/locks/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<bucket>",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "<project>/<env>/restic/*",
+            "<project>/<env>/locks/lease.json",
+            "<project>/<env>/runs/tombstones/*"
+          ]
+        }
+      }
+    }
+  ]
+}

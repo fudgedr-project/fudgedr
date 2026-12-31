@@ -1,0 +1,8 @@
+# Production environment overlay: context, placement, ingress.
+x-context: memos-prod
+
+services:
+  app:
+    x-machines: memos-prod-2
+    x-ports:
+      - memos.example.com:5230/https

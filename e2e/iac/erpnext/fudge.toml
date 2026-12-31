@@ -1,0 +1,61 @@
+# Base fudgedr configuration shared by every ERPNext environment.
+# Schema 1 is strict: unknown keys are rejected fail-closed (CFG-002, CFG-003).
+# Environment overlays fudge.<env>.toml add env-specific values; maps merge by
+# key while scalars and arrays replace (CFG-005, ADR-0015).
+
+schema = 1
+
+[project]
+name = "erpnext"
+schedule = "daily 02:00"   # canonical schedule; systemd OnCalendar and Healthchecks period/grace derive from it (CFG-015, CFG-019, ADR-0017)
+compose = ["compose.yaml"] # env overlays replace with the full list (CFG-012)
+
+[retention]
+keep_last = 7
+keep_failed_days = 7
+
+[s3]
+endpoint = "https://s3.example.com"
+bucket = "erpnext-dr-prod"         # single bucket per env (CFG-017, ADR-0014)
+
+[signing]
+public_key = "base64-ed25519-public-key"   # public verification key; private key stays on operator/coordinator (CFG-018, STO-018)
+
+[lease]
+ttl = "15m"
+
+[validation]
+read_data_subset = "5%"
+dump_parse = false
+
+[healthchecks]
+period = "24h"
+grace = "1h"
+
+[drill]
+live_context = "erpnext-staging" # non-production uncloud context for live drills (CFG-014, DRL-007)
+offline_every = "30d"
+live_every = "90d"
+grace = "24h"
+
+[quiesce]
+services = ["app"]   # stop the ERPNext app/writer; db stays running for mysqldump (CFG-006, SAF-005, ADR-0008)
+
+# Shared component definitions; env overlays supply each driver's host.
+[drivers.erpnext_db]
+type = "mysql"
+service = "db"
+database = "erpnext"
+aliases = ["db"]                  # mysql drivers cannot declare globals (DRV-002, DRV-011)
+
+[drivers.erpnext_sites]
+type = "volume"
+service = "app"
+volume = "erpnext_sites"
+aliases = ["sites"]
+
+[drivers.erpnext_config]
+type = "path"
+service = "app"
+path = "/srv/erpnext/config"
+aliases = ["config"]

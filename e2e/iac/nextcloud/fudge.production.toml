@@ -1,0 +1,26 @@
+# Production environment overlay (merged over fudge.toml).
+# Maps ([hosts.*], [drivers.*]) merge by key; scalars and arrays replace (CFG-005).
+
+uncloud_context = "nextcloud-prod"   # CFG-010
+
+[project]
+coordinator = "nextcloud-prod-1"     # explicit uncloud machine name (CFG-015, COORD-001)
+compose = ["compose.yaml", "compose.production.yaml"]
+
+[hosts.nextcloud-prod-1]
+ssh = "root@10.0.0.11"
+
+[hosts.nextcloud-prod-2]
+ssh = "root@10.0.0.12"
+
+[drill]
+host = "root@drill.example.com"   # standalone Debian 13 drill host, direct SSH, outside the cluster (CFG-014, DRL-001)
+
+[drivers.nextcloud_db]
+host = "nextcloud-prod-1"
+
+[drivers.nextcloud_data]
+host = "nextcloud-prod-2"
+
+[drivers.nextcloud_config]
+host = "nextcloud-prod-2"
