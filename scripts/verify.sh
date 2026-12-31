@@ -187,7 +187,7 @@ elif [ "${CHECK_TIMING}" -eq 1 ]; then
   python3 scripts/tier_timing.py --report "${TMP_DIR}/tier1.json" --label "Tier 1 unit tests" --budget-ms 35000 -- go test -json ./internal/... ./cmd/... -count=1
 
   step "Tier 2 contract tests (TST-002 budget <= 30000ms)"
-  python3 scripts/tier_timing.py --report "${TMP_DIR}/tier2.json" --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json ./contract -count=1
+  python3 scripts/tier_timing.py --report "${TMP_DIR}/tier2.json" --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json -count=1 -parallel=32 ./contract
 
   step "Required Go test enforcement (reusing timing reports)"
   cat "${TMP_DIR}/tier1.json" "${TMP_DIR}/tier2.json" > "${TMP_DIR}/go-test.json"

@@ -471,6 +471,9 @@ func isHexDigit(value byte) bool {
 
 // Redact replaces every secret value in input with [REDACTED].
 func Redact(input string, secretValues []string) string {
+	if input == "" {
+		return input
+	}
 	output := input
 	for _, secret := range redactionValues(secretValues) {
 		output = strings.ReplaceAll(output, secret, "[REDACTED]")

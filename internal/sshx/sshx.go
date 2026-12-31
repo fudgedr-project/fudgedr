@@ -725,7 +725,7 @@ type boundedBuffer struct {
 func newBoundedBuffer(limit int) *boundedBuffer {
 	headLimit := (limit + 1) / 2
 	tailLimit := limit - headLimit
-	return &boundedBuffer{limit: limit, headLimit: headLimit, tailLimit: tailLimit, tail: make([]byte, tailLimit)}
+	return &boundedBuffer{limit: limit, headLimit: headLimit, tailLimit: tailLimit}
 }
 
 func (b *boundedBuffer) Write(data []byte) (int, error) {
@@ -754,6 +754,9 @@ func (b *boundedBuffer) Write(data []byte) (int, error) {
 func (b *boundedBuffer) appendTail(data []byte) {
 	if b.tailLimit <= 0 || len(data) == 0 {
 		return
+	}
+	if b.tail == nil {
+		b.tail = make([]byte, b.tailLimit)
 	}
 	if len(data) >= b.tailLimit {
 		copy(b.tail, data[len(data)-b.tailLimit:])

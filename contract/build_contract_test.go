@@ -11,6 +11,7 @@ import (
 
 // Spec: PROV-010
 func TestProductionBuildSucceedsAndIgnoresE2ETestMode(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)

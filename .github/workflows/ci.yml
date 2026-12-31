@@ -43,7 +43,7 @@ jobs:
       - name: Tier 2 contract tests
         env:
           FUDGE_CONTRACT_CACHE_DIR: /tmp/fudge-contract-cache
-        run: python3 scripts/tier_timing.py --report go-test-tier2.json --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json ./contract -count=1
+        run: python3 scripts/tier_timing.py --report go-test-tier2.json --label "Tier 2 contract tests" --budget-ms 30000 -- go test -json -count=1 -parallel=32 ./contract
       - name: Upload Tier 2 report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
