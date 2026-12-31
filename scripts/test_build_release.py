@@ -432,6 +432,7 @@ class BuildReleaseTest(unittest.TestCase):
             release.merge_go_modules([first, {"module": "github.com/other/module", "deps": []}])
 
     def test_verify_smoke_results_requires_matching_digests(self):
+        version = release.read_source_version(REPO_ROOT)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             output = root / "release"
@@ -439,7 +440,7 @@ class BuildReleaseTest(unittest.TestCase):
             output.mkdir()
             smoke.mkdir()
             names = {
-                (goos, goarch): release.artifact_name("0.1.0", goos, goarch)
+                (goos, goarch): release.artifact_name(version, goos, goarch)
                 for goos, goarch in release.TARGETS
             }
             checksums = {}
@@ -462,17 +463,17 @@ class BuildReleaseTest(unittest.TestCase):
             (output / "checksums.txt").write_text(
                 release.format_checksums(checksums), encoding="utf-8"
             )
-            release.verify_smoke_results("0.1.0", output, smoke)
+            release.verify_smoke_results(version, output, smoke)
 
             tampered = json.loads((smoke / "smoke-linux-amd64.json").read_text(encoding="utf-8"))
             tampered["sha256"] = "0" * 64
             (smoke / "smoke-linux-amd64.json").write_text(json.dumps(tampered), encoding="utf-8")
             with self.assertRaises(release.ReleaseError):
-                release.verify_smoke_results("0.1.0", output, smoke)
+                release.verify_smoke_results(version, output, smoke)
 
             (smoke / "smoke-linux-amd64.json").unlink()
             with self.assertRaises(release.ReleaseError):
-                release.verify_smoke_results("0.1.0", output, smoke)
+                release.verify_smoke_results(version, output, smoke)
 
 
 if __name__ == "__main__":
