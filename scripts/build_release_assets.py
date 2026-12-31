@@ -13,6 +13,7 @@ import bz2
 import gzip
 import hashlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -25,9 +26,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = "internal/provision/assets"
 DEFAULT_LDFLAGS_FILE = "build/release-ldflags.txt"
+DEFAULT_METADATA_FILE = "build/release-assets.json"
 DEFAULT_CACHE_DIR = "/tmp/fudge-bin/cache"
+METADATA_SCHEMA = "fudge/release-assets/v1"
 
 RESTIC_VERSION = "0.20.0"
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 RESTIC_ARCHIVE_SHA256 = {
     "amd64": "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7",
     "arm64": "1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef",
@@ -62,6 +66,32 @@ def format_ldflags(amd64_sha256: str, arm64_sha256: str) -> str:
         f"-X {LDFLAGS_PACKAGE}.pinnedFudgeSHA256AMD64={amd64_sha256} "
         f"-X {LDFLAGS_PACKAGE}.pinnedFudgeSHA256ARM64={arm64_sha256}\n"
     )
+
+
+def artifact_metadata(
+    uncompressed: bytes,
+    compressed: bytes,
+    asset: str,
+    extra: dict[str, object] | None = None,
+) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "asset": asset,
+        "gzip_sha256": sha256_hex(compressed),
+        "gzip_size": len(compressed),
+        "uncompressed_sha256": sha256_hex(uncompressed),
+        "uncompressed_size": len(uncompressed),
+    }
+    if extra:
+        entry.update(extra)
+    return entry
+
+
+def metadata_document(
+    fudge: dict[str, dict[str, object]],
+    restic: dict[str, dict[str, object]],
+) -> bytes:
+    document = {"schema": METADATA_SCHEMA, "fudge": fudge, "restic": restic}
+    return (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
 def restic_archive_url(arch: str) -> str:
@@ -102,9 +132,12 @@ def download_archive(arch: str) -> bytes:
     url = restic_archive_url(arch)
     try:
         with urllib.request.urlopen(url, timeout=60) as response:
-            return response.read()
+            data = response.read(MAX_ARCHIVE_BYTES + 1)
     except (urllib.error.URLError, OSError) as exc:
         raise BuildError(f"failed to download {url}: {exc}") from exc
+    if len(data) > MAX_ARCHIVE_BYTES:
+        raise BuildError(f"restic archive for linux/{arch} exceeds {MAX_ARCHIVE_BYTES} bytes")
+    return data
 
 
 def resolve_restic_binary(arch: str, cache_dir: Path) -> bytes:
@@ -116,6 +149,10 @@ def resolve_restic_binary(arch: str, cache_dir: Path) -> bytes:
     )
     for candidate in candidates:
         if candidate.is_file():
+            if candidate.stat().st_size > MAX_ARCHIVE_BYTES:
+                raise BuildError(
+                    f"cached restic binary {candidate} exceeds {MAX_ARCHIVE_BYTES} bytes; remove it and retry"
+                )
             data = candidate.read_bytes()
             actual = sha256_hex(data)
             if actual != binary_sha:
@@ -186,6 +223,11 @@ def run(argv: list[str] | None = None) -> int:
         help="path to write the release ldflags file",
     )
     parser.add_argument(
+        "--metadata-file",
+        default=DEFAULT_METADATA_FILE,
+        help="path to write the release asset metadata JSON",
+    )
+    parser.add_argument(
         "--cache-dir",
         default=None,
         help=f"restic binary cache directory (default: $FUDGE_RELEASE_CACHE_DIR or {DEFAULT_CACHE_DIR})",
@@ -194,6 +236,7 @@ def run(argv: list[str] | None = None) -> int:
 
     output_dir = resolve_path(args.output)
     ldflags_file = resolve_path(args.ldflags_file)
+    metadata_file = resolve_path(args.metadata_file)
     cache_dir = resolve_path(
         args.cache_dir or os.environ.get("FUDGE_RELEASE_CACHE_DIR") or DEFAULT_CACHE_DIR
     )
@@ -202,19 +245,25 @@ def run(argv: list[str] | None = None) -> int:
         work_dir = Path(tempfile.mkdtemp(prefix="fudge-release-assets."))
         try:
             fudge_hashes: dict[str, str] = {}
+            fudge_metadata: dict[str, dict[str, object]] = {}
             for arch in ARCHES:
                 fudge_binary = build_fudge_binary(arch, work_dir)
                 fudge_hashes[arch] = sha256_hex(fudge_binary)
                 gz = gzip_deterministic(fudge_binary)
                 target = output_dir / f"fudge-linux-{arch}.gz"
                 atomic_write(target, gz)
+                fudge_metadata[arch] = artifact_metadata(fudge_binary, gz, target.name)
                 print(f"wrote {target} (uncompressed sha256 {fudge_hashes[arch]})")
 
+            restic_metadata: dict[str, dict[str, object]] = {}
             for arch in ARCHES:
                 restic_binary = resolve_restic_binary(arch, cache_dir)
                 gz = gzip_deterministic(restic_binary)
                 target = output_dir / f"restic-linux-{arch}.gz"
                 atomic_write(target, gz)
+                restic_metadata[arch] = artifact_metadata(
+                    restic_binary, gz, target.name, {"version": RESTIC_VERSION}
+                )
                 print(f"wrote {target} (uncompressed sha256 {sha256_hex(restic_binary)})")
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
@@ -222,6 +271,8 @@ def run(argv: list[str] | None = None) -> int:
         ldflags = format_ldflags(fudge_hashes["amd64"], fudge_hashes["arm64"])
         atomic_write(ldflags_file, ldflags.encode("utf-8"))
         print(f"wrote {ldflags_file}")
+        atomic_write(metadata_file, metadata_document(fudge_metadata, restic_metadata))
+        print(f"wrote {metadata_file}")
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

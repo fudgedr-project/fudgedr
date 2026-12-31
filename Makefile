@@ -2,7 +2,7 @@
         test-e2e-unit test-e2e-live test-e2e-outer test-e2e-full \
         e2e-sync e2e-creds-init e2e-creds-check e2e-creds-fix e2e-preflight \
         update-manifests verify verify-fast verify-ci verify-all install-hooks \
-        release-assets release-smoke release-fudgectl
+        release-assets release-smoke release-fudgectl release-package
 
 FUDGE_E2E_CREDENTIALS_FILE ?= $(HOME)/.config/fudgedr/e2e.env
 export FUDGE_E2E_CREDENTIALS_FILE
@@ -10,6 +10,7 @@ export FUDGE_E2E_CREDENTIALS_FILE
 RELEASE_GOOS ?= $(shell go env GOOS)
 RELEASE_GOARCH ?= $(shell go env GOARCH)
 RELEASE_OUTPUT ?= build/fudgectl-$(RELEASE_GOOS)-$(RELEASE_GOARCH)
+RELEASE_VERSION ?= $(shell awk -F'"' '/^const Version = / {print $$2}' internal/buildinfo/version.go)
 
 fmt-check:
 	@unformatted=$$(gofmt -l .); \
@@ -82,17 +83,27 @@ install-hooks:
 	@echo "Installed git hooks from .githooks"
 
 release-assets:
-	python3 scripts/build_release_assets.py --output internal/provision/assets --ldflags-file build/release-ldflags.txt
+	python3 scripts/build_release_assets.py --output internal/provision/assets --ldflags-file build/release-ldflags.txt --metadata-file build/release-assets.json
 
 release-fudgectl: release-assets
 	mkdir -p "$(dir $(RELEASE_OUTPUT))"
-	go build -tags release -trimpath -buildvcs=false -ldflags="$$(cat build/release-ldflags.txt)" -o "$(RELEASE_OUTPUT)" ./cmd/fudgectl
+	CGO_ENABLED=0 go build -tags release -trimpath -buildvcs=false -ldflags="$$(cat build/release-ldflags.txt) -s -w" -o "$(RELEASE_OUTPUT)" ./cmd/fudgectl
 
 release-smoke: release-assets
 	go test -tags release -count=1 -ldflags="$$(cat build/release-ldflags.txt)" ./internal/provision -run '^TestEmbeddedReleaseArtifacts$$'
 	go vet -tags release ./internal/provision ./cmd/fudgectl
 	mkdir -p build
-	go build -tags release -trimpath -buildvcs=false -ldflags="$$(cat build/release-ldflags.txt)" -o build/fudgectl-smoke ./cmd/fudgectl
+	CGO_ENABLED=0 go build -tags release -trimpath -buildvcs=false -ldflags="$$(cat build/release-ldflags.txt) -s -w" -o build/fudgectl-smoke ./cmd/fudgectl
 	./build/fudgectl-smoke --version
+	@test "$$(./build/fudgectl-smoke --version)" = "fudgectl $(RELEASE_VERSION)" || { echo "fudgectl --version does not match RELEASE_VERSION=$(RELEASE_VERSION)" >&2; exit 1; }
 	@test -f THIRD_PARTY_NOTICES.md || { echo "THIRD_PARTY_NOTICES.md is missing" >&2; exit 1; }
 	@grep -q 'restic' THIRD_PARTY_NOTICES.md && grep -q 'BSD 2-Clause' THIRD_PARTY_NOTICES.md || { echo "THIRD_PARTY_NOTICES.md must mention restic BSD-2-Clause" >&2; exit 1; }
+
+release-package: release-smoke
+	python3 scripts/build_release.py build \
+		--version "$(RELEASE_VERSION)" \
+		--output-dir build/release \
+		--assets-dir internal/provision/assets \
+		--ldflags-file build/release-ldflags.txt \
+		--assets-metadata-file build/release-assets.json
+	python3 scripts/build_release.py verify --version "$(RELEASE_VERSION)" --output-dir build/release
